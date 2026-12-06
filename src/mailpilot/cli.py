@@ -121,14 +121,21 @@ def cmd_schedule(args, cfg):
     return 0
 
 
-def _is_mailpilot(port: int) -> bool:
+def _ping(port: int) -> dict:
     import json
     import urllib.request
     try:
         with urllib.request.urlopen(f"http://127.0.0.1:{port}/api/ping", timeout=1) as r:
-            return json.load(r).get("app") == "mailpilot"
+            return json.load(r)
     except Exception:  # noqa: BLE001 - port libre, autre programme, etc.
-        return False
+        return {}
+
+
+def _is_mailpilot(port: int) -> bool:
+    """Une instance de CETTE version tourne-t-elle déjà ? (une ancienne version ne compte pas :
+    on ne rouvrirait sinon que l'ancienne interface après une mise à jour)"""
+    info = _ping(port)
+    return info.get("app") == "mailpilot" and info.get("version") == __version__
 
 
 def cmd_serve(args, cfg):
@@ -147,6 +154,9 @@ def cmd_serve(args, cfg):
             server, port = make_server(Api(cfg, db, p), p), p
             break
         except OSError:
+            old = _ping(p)
+            if old.get("app") == "mailpilot":  # une ancienne version occupe ce port
+                print(f"(une ancienne version de mailpilot tourne sur le port {p} : on en prend un autre)")
             continue
     if server is None:
         print(f"Aucun port libre entre {args.port} et {args.port + 9}.", file=sys.stderr)

@@ -175,10 +175,10 @@ fr: {
  w_ai: "Quelle IA pour lire tes mails ?", ai_local: "Privée et gratuite", ai_local_sub: "Tourne sur ton ordinateur avec Ollama. Rien ne quitte ta machine. Demande environ 5 Go et un ordinateur récent.",
  ai_cloud: "Simple et précise", ai_cloud_sub: "Utilise Claude (Anthropic) avec ta clé API. Payant à l'usage (très peu pour trier des mails). Le contenu de tes mails est envoyé à Anthropic.", ai_other: "Avancé : autre service compatible OpenAI",
  ol_missing: "Ollama n'est pas détecté sur ton ordinateur.", ol_1: "Télécharge et installe Ollama avec le bouton ci-dessous.", ol_2: "Ouvre l'application Ollama (une icône apparaît près de l'horloge).", ol_3: "Reviens ici et clique sur « Vérifier à nouveau ».",
- btn_dl_ollama: "Télécharger Ollama", btn_recheck: "Vérifier à nouveau", ol_running: "✅ Ollama fonctionne.", ol_no_model: "Il manque le modèle « {model} » (environ 5 Go, une seule fois).",
- btn_get_model: "Télécharger le modèle", ol_pulling: "Téléchargement du modèle : {pct} %", ol_ready: "✅ Le modèle « {model} » est prêt.", ol_checking: "Recherche d'Ollama…",
+ btn_dl_ollama: "Télécharger Ollama", btn_recheck: "Vérifier à nouveau", ol_running: "Ollama fonctionne.", ol_no_model: "Il manque le modèle « {model} » (environ 5 Go, une seule fois).",
+ btn_get_model: "Télécharger le modèle", ol_pulling: "Téléchargement du modèle : {pct} %", ol_ready: "Le modèle « {model} » est prêt.", ol_checking: "Recherche d'Ollama…",
  key_anthropic: "Clé API Anthropic", key_other: "Clé API (si nécessaire)", key_hint: "Elle est rangée dans le coffre sécurisé de ton ordinateur.", btn_get_key: "Obtenir une clé", key_saved: "Une clé est déjà enregistrée (laisse vide pour la garder).",
- model: "Modèle", base_url: "Adresse du service", cloud_privacy: "⚠️ Avec cette option, le contenu de tes mails est envoyé au service choisi pour être analysé.", btn_test_ai: "Tester l'IA",
+ model: "Modèle", base_url: "Adresse du service", cloud_privacy: "Avec cette option, le contenu de tes mails est envoyé au service choisi pour être analysé.", btn_test_ai: "Tester l'IA",
  w_perso: "Adapte-le à toi", instr_label: "Tes consignes, en français courant", instr_hint: "Dis à l'IA ce qui est important pour toi. Elle les lit pour chaque mail. Clique sur un exemple pour l'ajouter.",
  ex1: "Les mails de mon patron sont toujours urgents.", ex2: "Les newsletters et promotions ne sont jamais urgentes.", ex3: "Tout ce qui concerne l'école de mes enfants est important.", ex4: "Les factures et impôts sont toujours prioritaires.",
  cats_label: "Catégories", cats_hint: "L'IA range chaque mail dans l'une d'elles.", cat_add_ph: "Nouvelle catégorie", cat_reset: "Remettre par défaut",
@@ -243,10 +243,10 @@ en: {
  w_ai: "Which AI should read your emails?", ai_local: "Private and free", ai_local_sub: "Runs on your computer with Ollama. Nothing leaves your machine. Needs about 5 GB and a recent computer.",
  ai_cloud: "Simple and accurate", ai_cloud_sub: "Uses Claude (Anthropic) with your API key. Pay per use (very little for sorting emails). Your emails' content is sent to Anthropic.", ai_other: "Advanced: other OpenAI-compatible service",
  ol_missing: "Ollama wasn't found on your computer.", ol_1: "Download and install Ollama with the button below.", ol_2: "Open the Ollama app (an icon appears near the clock).", ol_3: "Come back here and click “Check again”.",
- btn_dl_ollama: "Download Ollama", btn_recheck: "Check again", ol_running: "✅ Ollama is running.", ol_no_model: "The model “{model}” is missing (about 5 GB, one time only).",
- btn_get_model: "Download the model", ol_pulling: "Downloading the model: {pct}%", ol_ready: "✅ The model “{model}” is ready.", ol_checking: "Looking for Ollama…",
+ btn_dl_ollama: "Download Ollama", btn_recheck: "Check again", ol_running: "Ollama is running.", ol_no_model: "The model “{model}” is missing (about 5 GB, one time only).",
+ btn_get_model: "Download the model", ol_pulling: "Downloading the model: {pct}%", ol_ready: "The model “{model}” is ready.", ol_checking: "Looking for Ollama…",
  key_anthropic: "Anthropic API key", key_other: "API key (if needed)", key_hint: "It is kept in your computer's secure vault.", btn_get_key: "Get a key", key_saved: "A key is already saved (leave empty to keep it).",
- model: "Model", base_url: "Service address", cloud_privacy: "⚠️ With this option, your emails' content is sent to the chosen service to be analyzed.", btn_test_ai: "Test the AI",
+ model: "Model", base_url: "Service address", cloud_privacy: "With this option, your emails' content is sent to the chosen service to be analyzed.", btn_test_ai: "Test the AI",
  w_perso: "Make it yours", instr_label: "Your instructions, in plain language", instr_hint: "Tell the AI what matters to you. It reads them for every email. Click an example to add it.",
  ex1: "Emails from my boss are always urgent.", ex2: "Newsletters and promotions are never urgent.", ex3: "Anything about my kids' school is important.", ex4: "Invoices and taxes are always a priority.",
  cats_label: "Categories", cats_hint: "The AI files each email under one of them.", cat_add_ph: "New category", cat_reset: "Reset to default",
@@ -368,8 +368,8 @@ function renderHeader() {
   box.className = "progress" + (!wiz && (job.running || job.error || job.result) ? " on" : "") + (job.error ? " err" : "");
   box.replaceChildren();
   if (job.running) box.append(t("job_wait"), h("pre", {}, job.log.join("\n") || t("job_first")));
-  else if (job.error) box.append("⚠️ " + job.error + " ", h("button", {class: "ghost", onclick: () => go("settings")}, t("job_open_settings")));
-  else if (job.result) box.append("✅ " + job.result);
+  else if (job.error) box.append("! " + job.error + " ", h("button", {class: "ghost", onclick: () => go("settings")}, t("job_open_settings")));
+  else if (job.result) box.append(job.result);
 }
 async function pollJob() {
   const was = state.st && state.st.job.running;
@@ -426,7 +426,7 @@ function mailDetail(e, reload) {
       h("select", {"aria-label": "Priority", onchange: safe(async ev => { await api("/api/emails/update", {key: e.key, priority: +ev.target.value}); toast(t("prio_updated")); reload(); })},
         [5, 4, 3, 2, 1].map(p => h("option", {value: p, selected: p === e.priority}, t("priority_n", {n: p})))),
       h("select", {"aria-label": "Category", onchange: safe(async ev => { await api("/api/emails/update", {key: e.key, category: ev.target.value}); toast(t("cat_updated")); reload(); })},
-        state.st.categories.map(c => h("option", {value: c, selected: c === e.category}, catLabel(c))))));
+        (state.st.categories.includes(e.category) ? state.st.categories : [e.category, ...state.st.categories]).map(c => h("option", {value: c, selected: c === e.category}, catLabel(c))))));
 }
 const section = (title, n, ...kids) => h("section", {}, h("h2", {}, title, n != null && h("span", {class: "count"}, n)), kids);
 const emptyBox = (title, sub, ...extra) => h("div", {class: "empty"}, h("b", {}, title), sub, extra);
@@ -638,7 +638,7 @@ function aiSection() {
       const pull = s.pull, bar = h("i", {style: "width:" + (pull.percent || 0) + "%"});
       olBox.append(h("div", {class: "box info"}, h("div", {}, t("ol_running")), h("div", {}, t("ol_no_model", {model: model.value || a.models.ollama})),
         (pull.running || pull.percent > 0) && h("div", {}, h("div", {class: "bar"}, bar), t("ol_pulling", {pct: pull.percent || 0})),
-        pull.error && h("div", {class: "hint"}, "⚠️ " + pull.error),
+        pull.error && h("div", {class: "hint"}, "! " + pull.error),
         !pull.running && h("button", {class: "primary", onclick: safe(async () => { await api("/api/config/save", {llm: {provider: "ollama", model: model.value.trim()}}); await api("/api/ollama/pull", {model: model.value.trim()}); watchPull(); })}, t("btn_get_model"))));
       if (pull.running) watchPull();
     } else olBox.append(h("div", {class: "box ok"}, t("ol_ready", {model: s.models.find(x => x === model.value || x === model.value + ":latest") || model.value})));
@@ -793,6 +793,7 @@ async function render(quiet) {
 function go(tab) { state.tab = tab; history.replaceState(null, "", "#" + tab); render(); }
 document.querySelectorAll("#tabs button").forEach(b => b.addEventListener("click", () => go(b.dataset.tab)));
 if (views[location.hash.slice(1)]) state.tab = location.hash.slice(1);
+if (window.addEventListener) window.addEventListener("hashchange", () => { const tab = location.hash.slice(1); if (views[tab] && tab !== state.tab) { state.tab = tab; render(); } });
 render();
 setInterval(() => { if (!document.hidden && state.st && state.st.setup_done && state.tab !== "mails" && state.tab !== "settings" && !document.activeElement.matches("input,select,textarea")) render(true); }, 60000);
 </script>
