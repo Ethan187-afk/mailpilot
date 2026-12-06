@@ -1,7 +1,7 @@
 # ✉️ mailpilot
 
 **Un assistant IA qui lit tes mails, les trie, les résume et te rappelle les échéances.**
-Privé par défaut (l'IA tourne sur ton ordinateur), en lecture seule, et sans terminal.
+Privé par défaut (l'IA tourne sur ton ordinateur), plusieurs boîtes mail à la fois, et sans terminal.
 
 🇬🇧 [Read in English](README.md)
 
@@ -15,7 +15,8 @@ Privé par défaut (l'IA tourne sur ton ordinateur), en lecture seule, et sans t
 - **Résume** en 1 à 2 phrases
 - **Repère les échéances** (« à payer avant le 15 », « à rendre vendredi ») et les transforme en vraies dates
 - **Te rappelle** : notification quotidienne, liste d'échéances à cocher ou reporter, export vers ton calendrier (`.ics`)
-- **Lecture seule** : il n'envoie, ne déplace, ne supprime et ne marque même jamais un mail comme lu
+- **Range ta boîte** (optionnel) : classe les mails dans des dossiers (Famille, Travail…) et envoie les pubs à la corbeille. Les mails importants ne bougent jamais, rien n'est supprimé définitivement, chaque action est annulable
+- **Plusieurs boîtes mail** (Gmail, iCloud, Yahoo…) au même endroit
 - **Adaptable** : dis-lui en mots simples ce qui compte pour toi (« mon patron est toujours urgent »)
 
 ## Installation — sans terminal
@@ -40,7 +41,7 @@ Tout se modifie ensuite dans l'onglet **Réglages**. Aucun fichier à éditer.
 | | |
 |---|---|
 | Où est l'IA ? | **Locale (Ollama)** : sur ton ordinateur, rien n'en sort. **Claude / OpenAI** : le texte de chaque mail est envoyé à ce service. L'assistant le dit clairement. |
-| Peut-il modifier ma boîte ? | Non. L'accès est en lecture seule. |
+| Peut-il modifier ma boîte ? | Seulement si tu actives le *Rangement*, et uniquement pour déplacer des mails (dossiers, corbeille). Jamais de suppression définitive ni d'envoi. Chaque action est dans l'onglet Activité avec un bouton Annuler. |
 | Où est mon mot de passe ? | Dans le coffre sécurisé du système (Trousseau macOS, fichier protégé par DPAPI sous Windows). Jamais dans un fichier de réglages, jamais réaffiché dans l'interface. |
 | L'interface est-elle exposée sur le réseau ? | Non. Elle n'écoute que sur `127.0.0.1` (ton ordinateur), vérifie l'hôte de chaque requête et exige un jeton aléatoire pour toute modification. |
 | Un mail piégé peut-il tromper l'IA ? | Le texte d'un mail est traité comme une donnée, jamais comme une instruction, et une promo ne peut pas relever sa propre priorité (garanti par le code, pas seulement par le prompt). Essaie : les *mails d'exemple* en contiennent un. |
@@ -80,7 +81,7 @@ python -m unittest discover -s tests -v     # Node est optionnel : il lance un t
 ```
 
 Ajouter une langue : traduire l'objet `I18N` dans `web_ui.py` (un test vérifie que chaque clé existe dans chaque langue). Ajouter un fournisseur d'IA : ~15 lignes dans `llm.py`.
-Les versions sont construites par GitHub Actions quand tu pousses un tag (`git tag v0.2.0 && git push --tags`).
+Les versions sont construites par GitHub Actions quand tu pousses un tag (`git tag v0.3.0 && git push --tags`).
 
 ## Feuille de route
 

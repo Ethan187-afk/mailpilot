@@ -59,7 +59,8 @@ Answer ONLY with a JSON object of this shape:
 }}
 Priority guide: security alert (new API key, suspicious login, password changed, payment declined) = 4 or 5;
 technical failure of one of the user's services = 3; automatic service email (confirmation, reminder,
-data sharing) = category "notification"; promotion, welcome, review request = 1.
+data sharing) = category "notification"; advertising, promotion, marketing, discount offers = category
+"newsletter" (or "spam" if unsolicited) with priority 1; welcome, review request = 1.
 For "deadlines", list only real dated deadlines or appointments (payment, delivery, meeting, expiry...).
 Convert relative dates ("Friday", "in 10 days") to an absolute date with the calendar above
 ("Wednesday" = the next Wednesday of the calendar). If there is none: [].{extra}"""
@@ -84,7 +85,8 @@ Réponds UNIQUEMENT par un objet JSON de cette forme :
 Repères de priorité : alerte de sécurité (nouvelle clé API, connexion suspecte, mot de passe
 modifié, paiement refusé) = 4 ou 5 ; échec technique d'un service de l'utilisateur = 3 ;
 mail automatique d'un service (confirmation, rappel, partage de données) = catégorie
-"notification" ; promotion, bienvenue, avis demandé = 1.
+"notification" ; publicité, promotion, marketing, offres de réduction = catégorie "newsletter"
+(ou "spam" si non sollicité) avec priorité 1 ; bienvenue, avis demandé = 1.
 Pour "deadlines", ne liste que de vraies échéances ou rendez-vous datés (paiement, rendu,
 réunion, expiration...). Convertis les dates relatives ("vendredi", "dans 10 jours") en date
 absolue avec le calendrier ci-dessus ("mercredi" = le prochain mercredi du calendrier).

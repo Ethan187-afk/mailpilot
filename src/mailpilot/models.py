@@ -12,6 +12,8 @@ class Email:
     date: datetime | None
     body: str
     message_id: str = ""
+    account: str = ""   # adresse du compte d'où vient le mail
+    folder: str = ""    # dossier IMAP où il a été lu
 
     @property
     def key(self) -> str:

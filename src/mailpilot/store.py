@@ -19,7 +19,16 @@ CREATE TABLE IF NOT EXISTS deadlines (
     UNIQUE(email_key, due, description)
 );
 CREATE TABLE IF NOT EXISTS meta (k TEXT PRIMARY KEY, v TEXT);
+CREATE TABLE IF NOT EXISTS actions (
+    id INTEGER PRIMARY KEY AUTOINCREMENT, ts TEXT NOT NULL, email_key TEXT NOT NULL,
+    account TEXT NOT NULL, op TEXT NOT NULL, src TEXT NOT NULL, dest TEXT NOT NULL,
+    message_id TEXT NOT NULL DEFAULT '', subject TEXT NOT NULL DEFAULT '',
+    undone INTEGER NOT NULL DEFAULT 0
+);
 """
+_NEW_EMAIL_COLS = {"account": "TEXT NOT NULL DEFAULT ''", "uid": "TEXT NOT NULL DEFAULT ''",
+                   "folder": "TEXT NOT NULL DEFAULT ''", "message_id": "TEXT NOT NULL DEFAULT ''",
+                   "organized": "INTEGER NOT NULL DEFAULT 0"}
 
 MANUAL = "manual"  # email_key des échéances ajoutées à la main
 
@@ -38,7 +47,10 @@ class Store:
         cols = {r["name"] for r in self.db.execute("PRAGMA table_info(emails)")}
         if "handled" not in cols:
             self.db.execute("ALTER TABLE emails ADD COLUMN handled INTEGER NOT NULL DEFAULT 0")
-            self.db.commit()
+        for name, decl in _NEW_EMAIL_COLS.items():
+            if name not in cols:
+                self.db.execute(f"ALTER TABLE emails ADD COLUMN {name} {decl}")
+        self.db.commit()
 
     def close(self) -> None:
         self.db.close()
@@ -51,16 +63,18 @@ class Store:
         with self.db:
             self.db.execute(
                 """INSERT INTO emails (key, sender, subject, date, category, priority, summary,
-                                       action_required, analyzed_at)
-                   VALUES (?,?,?,?,?,?,?,?,?)
+                                       action_required, analyzed_at, account, uid, folder, message_id)
+                   VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?)
                    ON CONFLICT(key) DO UPDATE SET sender=excluded.sender, subject=excluded.subject,
                      date=excluded.date, category=excluded.category, priority=excluded.priority,
                      summary=excluded.summary, action_required=excluded.action_required,
-                     analyzed_at=excluded.analyzed_at""",  # `handled` est conservé
+                     analyzed_at=excluded.analyzed_at, account=excluded.account, uid=excluded.uid,
+                     folder=excluded.folder, message_id=excluded.message_id""",  # `handled`, `organized` conservés
                 (email.key, email.sender, email.subject,
                  email.date.isoformat() if email.date else None,
                  a.category, a.priority, a.summary, int(a.action_required),
-                 datetime.now().isoformat(timespec="seconds")),
+                 datetime.now().isoformat(timespec="seconds"),
+                 email.account, email.uid, email.folder, email.message_id),
             )
             # réanalyse : les anciennes échéances non terminées sont remplacées, pas cumulées
             self.db.execute("DELETE FROM deadlines WHERE email_key = ? AND done = 0", (email.key,))
@@ -78,8 +92,11 @@ class Store:
 
     def list_emails(self, q: str = "", category: str = "", min_priority: int = 1,
                     todo_only: bool = False, days: int = 0, sort: str = "date",
-                    limit: int = 300) -> list[dict]:
+                    limit: int = 300, account: str = "") -> list[dict]:
         sql, args = ["SELECT * FROM emails WHERE priority >= ?"], [min_priority]
+        if account:
+            sql.append("AND account = ?")
+            args.append(account)
         if q.strip():
             like = "%" + q.strip().replace("\\", "\\\\").replace("%", "\\%").replace("_", "\\_") + "%"
             sql.append("AND (subject LIKE ? ESCAPE '\\' OR sender LIKE ? ESCAPE '\\' OR summary LIKE ? ESCAPE '\\')")
@@ -123,6 +140,43 @@ class Store:
         with self.db:
             cur = self.db.execute(f"UPDATE emails SET {', '.join(sets)} WHERE key = ?", [*args, key])
         return cur.rowcount > 0
+
+    # --- actions sur la boîte (rangement, corbeille) --------------------------
+    def to_organize(self, account: str) -> list[dict]:
+        """Mails d'un compte lus dans leur dossier d'origine et pas encore rangés."""
+        return [dict(r) for r in self.db.execute(
+            "SELECT * FROM emails WHERE account = ? AND organized = 0 AND uid != '' ORDER BY priority DESC",
+            (account,))]
+
+    def mark_organized(self, key: str, folder: str) -> None:
+        with self.db:
+            self.db.execute("UPDATE emails SET organized = 1, folder = ? WHERE key = ?", (folder, key))
+
+    def log_action(self, *, email_key: str, account: str, op: str, src: str, dest: str,
+                   message_id: str, subject: str) -> int:
+        with self.db:
+            cur = self.db.execute(
+                "INSERT INTO actions (ts, email_key, account, op, src, dest, message_id, subject) "
+                "VALUES (?,?,?,?,?,?,?,?)",
+                (datetime.now().isoformat(timespec="seconds"), email_key, account, op, src, dest,
+                 message_id, subject[:200]))
+        return cur.lastrowid
+
+    def list_actions(self, limit: int = 100) -> list[dict]:
+        return [dict(r) for r in self.db.execute(
+            "SELECT * FROM actions ORDER BY id DESC LIMIT ?", (limit,))]
+
+    def get_action(self, action_id: int) -> dict | None:
+        r = self.db.execute("SELECT * FROM actions WHERE id = ?", (action_id,)).fetchone()
+        return dict(r) if r else None
+
+    def mark_undone(self, action_id: int) -> None:
+        with self.db:
+            a = self.db.execute("SELECT email_key, src FROM actions WHERE id = ?", (action_id,)).fetchone()
+            self.db.execute("UPDATE actions SET undone = 1 WHERE id = ?", (action_id,))
+            if a:  # le mail est de retour : il pourra être rangé à nouveau
+                self.db.execute("UPDATE emails SET organized = 0, folder = ? WHERE key = ?",
+                                (a["src"], a["email_key"]))
 
     # --- échéances ---------------------------------------------------------
     def deadlines(self, within_days: int, today: date | None = None) -> list[sqlite3.Row]:
@@ -208,4 +262,5 @@ class Store:
             "todo": one("SELECT COUNT(*) FROM emails WHERE action_required=1 AND handled=0"),
             "today": one("SELECT COUNT(*) FROM emails WHERE substr(analyzed_at,1,10) = ?", iso),
             "total": one("SELECT COUNT(*) FROM emails"),
+            "organized": one("SELECT COUNT(*) FROM actions WHERE undone = 0"),
         }

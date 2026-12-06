@@ -5,7 +5,7 @@ from __future__ import annotations
 import re
 from dataclasses import asdict
 
-from .config import Config
+from .config import Config, MailConfig
 from .llm import PROVIDERS
 from .schedule import parse_time
 
@@ -69,12 +69,41 @@ def _categories(v):
     return out
 
 
+def _str_list(maxn: int, maxlen: int, lower: bool = True):
+    def f(v):
+        if not isinstance(v, list) or len(v) > maxn:
+            raise ValueError(f"liste de {maxn} éléments maximum")
+        out = []
+        for x in v:
+            x = _str(x, maxlen)
+            x = x.lower() if lower else x
+            if x and x not in out:
+                out.append(x)
+        return out
+    return f
+
+
+def _folder_prefix(v):
+    v = _str(v, 40)
+    if re.search(r'["\\*%\r\n]', v):
+        raise ValueError("caractères interdits")
+    return v
+
+
 def _time(v):
     parse_time(str(v))
     return str(v).strip()
 
 
+ACCOUNT_SCHEMA = {"host": _hostname, "port": _int(1, 65535), "username": lambda v: _str(v, 254),
+                  "name": lambda v: _str(v, 60), "folder": lambda v: _str(v, 100) or "INBOX",
+                  "since_days": _int(1, 90), "max_emails": _int(1, 500),
+                  "preset": _choice("", "gmail", "icloud", "yahoo", "outlook", "other")}
+
 SCHEMA = {
+    "organize": {"enabled": _bool, "promos": _choice("trash", "archive", "keep"), "use_folders": _bool,
+                 "folder_prefix": _folder_prefix, "keep_in_inbox": _str_list(30, 40),
+                 "keep_priority": _int(2, 5), "never_touch": _str_list(50, 100), "max_per_run": _int(1, 500)},
     "mail": {"host": _hostname, "port": _int(1, 65535), "username": lambda v: _str(v, 254),
              "folder": lambda v: _str(v, 100) or "INBOX", "since_days": _int(1, 90),
              "max_emails": _int(1, 500), "preset": _choice("", "gmail", "icloud", "yahoo", "outlook", "other")},
@@ -91,10 +120,11 @@ def apply_settings(cfg: Config, data: dict) -> list[str]:
     """Applique les réglages reçus ; lève ValueError('section.clé : raison') si l'un est invalide.
     Rien n'est modifié si une valeur est invalide. Retourne les clés changées."""
     staged: list[tuple[object, str, object]] = []
+    new_accounts = _accounts(cfg, data["accounts"]) if "accounts" in data else None
     for section, values in data.items():
         if section not in SCHEMA or not isinstance(values, dict):
             continue
-        target = getattr(cfg, section)
+        target = cfg.mail if section == "mail" else getattr(cfg, section)
         for key, raw in values.items():
             check = SCHEMA[section].get(key)
             if check is None:
@@ -108,10 +138,34 @@ def apply_settings(cfg: Config, data: dict) -> list[str]:
         if getattr(target, key) != value:
             setattr(target, key, value)
             changed.append(name)
+    if new_accounts is not None and [asdict(a) for a in new_accounts] != [asdict(a) for a in cfg.accounts]:
+        cfg.accounts = new_accounts
+        changed.append("accounts")
     return changed
+
+
+def _accounts(cfg: Config, raw) -> list[MailConfig]:
+    if not isinstance(raw, list) or not 1 <= len(raw) <= 10:
+        raise ValueError("accounts : 1 à 10 comptes")
+    by_user = {a.username: a for a in cfg.accounts}
+    out = []
+    for i, item in enumerate(raw):
+        if not isinstance(item, dict):
+            raise ValueError(f"accounts[{i}] : objet attendu")
+        base = by_user.get(str(item.get("username", "")).strip())
+        acct = MailConfig(**asdict(base)) if base else MailConfig()  # garde type/password_env/path
+        for key, check in ACCOUNT_SCHEMA.items():
+            if key in item:
+                try:
+                    setattr(acct, key, check(item[key]))
+                except ValueError as e:
+                    raise ValueError(f"accounts[{i}].{key} : {e}") from None
+        out.append(acct)
+    return out
 
 
 def export_settings(cfg: Config) -> dict:
     out = {s: {k: v for k, v in asdict(getattr(cfg, s)).items() if k in SCHEMA[s]} for s in SCHEMA}
-    out["mail"].pop("type", None)
+    out.pop("mail", None)
+    out["accounts"] = [{k: v for k, v in asdict(a).items() if k in ACCOUNT_SCHEMA} for a in cfg.accounts]
     return out

@@ -29,6 +29,7 @@ class UiSmokeTest(unittest.TestCase):
         s = Store(db)
         for i, e in enumerate(demo_emails("fr")):
             s.save(e, Analysis("finance", 4 - i, "Résumé", i < 2, [Deadline((datetime.now() + timedelta(days=3 + i)).date().isoformat(), "Échéance")]))
+        s.log_action(email_key="<demo-x>", account="me@gmail.com", op="folder", src="INBOX", dest="Famille", message_id="<m>", subject="Un mail rangé")
         s.close()
         cfg = Config()
         cfg.mail.username = "me@gmail.com"
@@ -39,7 +40,7 @@ class UiSmokeTest(unittest.TestCase):
         def get(path):
             return json.loads(api.handle("GET", path, H)[2])
 
-        fx = {p: get(p) for p in ["/api/summary", "/api/deadlines", "/api/config", "/api/ollama", "/api/emails"]}
+        fx = {p: get(p) for p in ["/api/summary", "/api/deadlines", "/api/config", "/api/ollama", "/api/emails", "/api/actions"]}
         fx["/api/ollama"].update(running=True, has_model=True)
         fx["/api/status"] = get("/api/status")            # setup_done = False -> assistant
         cfg.app.setup_done = True

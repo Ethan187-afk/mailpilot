@@ -44,12 +44,17 @@ Ton navigateur s'ouvre tout seul sur une page qui te guide. Elle tourne **unique
 4. **Adapte-le à toi** — écris en mots simples ce qui compte (« mon patron est toujours urgent », « ignore les promos »), ajuste les catégories, choisis combien de jours regarder en arrière.
 5. **Rappel quotidien** — choisis une heure. Tu reçois une notification avec tes échéances.
 
+L'assistant te demande aussi si mailpilot peut **ranger ta boîte** (un dossier par catégorie, pubs à la corbeille). Les mails importants ne bougent jamais, rien n'est supprimé définitivement et chaque déplacement s'annule depuis l'onglet **Activité**.
+
+Tu peux ajouter **plusieurs boîtes mail** (étape 2, *Ajouter une boîte mail*).
+
 À la fin, clique **Analyser mes mails** (ou **Essayer avec des mails d'exemple** pour voir le résultat sans toucher à ta boîte).
 
 ## 3. Au quotidien
 
 - **Aujourd'hui** : ce qui demande ton attention en premier.
 - **Mails** : tout est trié et consultable ; corrige un mauvais tri avec *Corriger le tri*.
+- **Activité** : aperçu de ce qui serait rangé, application, et **annulation** de chaque action.
 - **Échéances** : coche comme faite, reporte, ajoute les tiennes, exporte vers ton calendrier.
 - **Réglages** : modifie tout ce que l'assistant a demandé. Aucun fichier à éditer.
 

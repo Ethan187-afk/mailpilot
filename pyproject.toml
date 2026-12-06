@@ -4,7 +4,7 @@ build-backend = "setuptools.build_meta"
 
 [project]
 name = "mailpilot"
-version = "0.2.0"
+version = "0.3.0"
 description = "Agent IA qui lit, trie et résume tes mails et te rappelle les échéances. Local par défaut (Ollama), Anthropic/OpenAI en option."
 readme = "README.md"
 license = { text = "MIT" }

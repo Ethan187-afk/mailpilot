@@ -44,12 +44,17 @@ Your web browser opens by itself on a page that guides you. It runs **on your co
 4. **Make it yours** — write in plain words what matters ("my boss is always urgent", "ignore promotions"), tweak categories, choose how many days to look back.
 5. **Daily reminder** — pick a time. You get a notification with your deadlines.
 
+The assistant also asks whether mailpilot may **tidy your mailbox** (folders per category, ads to the Trash). Important emails never move, nothing is deleted for good, and every move can be undone from the **Activity** tab.
+
+You can add **several mailboxes** (step 2, *Add a mailbox*).
+
 At the end, click **Analyze my emails** (or **Try with sample emails** to see it work without touching your mailbox).
 
 ## 3. Everyday use
 
 - **Today**: what needs your attention first.
 - **Mails**: everything sorted, searchable; fix a wrong sort with *Fix the sort*.
+- **Activity**: preview what would be filed, apply it, and **undo** any action.
 - **Deadlines**: tick as done, postpone, add your own, export to your calendar.
 - **Settings**: change anything from the setup. No file to edit.
 

@@ -44,3 +44,16 @@ daily_time = "08:00"
 [app]
 language = "fr"                # langue de l'interface : "fr" ou "en"
 setup_done = false
+
+# --- Rangement de la boîte (désactivé par défaut) / Mailbox filing (off by default) ---
+# Pour ajouter une 2e boîte : recopie le bloc [mail] sous la forme [[accounts]] (ou utilise l'interface).
+# To add a 2nd mailbox: repeat the [mail] block as [[accounts]] (or use the interface).
+[organize]
+enabled = false                # true = range automatiquement après chaque analyse
+promos = "trash"               # "trash" (corbeille, récupérable) | "archive" | "keep"
+use_folders = true             # un dossier par catégorie
+folder_prefix = ""
+keep_in_inbox = ["finance", "administratif"]
+keep_priority = 4              # priorité >= 4 : reste dans la boîte de réception
+never_touch = []               # expéditeurs à ne jamais toucher
+max_per_run = 100

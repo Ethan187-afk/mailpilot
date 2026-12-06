@@ -1,5 +1,5 @@
-"""Sources de mails. Tout est en LECTURE SEULE : mailpilot ne modifie, ne déplace
-et ne supprime jamais un mail (IMAP ouvert en readonly, BODY.PEEK)."""
+"""Sources de mails. La lecture est toujours en lecture seule (IMAP readonly, BODY.PEEK).
+Les actions (ranger, corbeille) sont dans actions.py et ne se font que si l'utilisateur les active."""
 from __future__ import annotations
 
 import imaplib
@@ -20,14 +20,14 @@ def _imap_date(d: date) -> str:  # indépendant de la locale
     return f"{d.day:02d}-{_MONTHS[d.month - 1]}-{d.year}"
 
 
-def _connect(cfg: MailConfig) -> imaplib.IMAP4_SSL:
+def connect(cfg: MailConfig, readonly: bool = True) -> imaplib.IMAP4_SSL:
     password = get_password(cfg)
     if not password:
         raise MailError("Aucun mot de passe enregistré.", "nopassword")
     try:
         conn = imaplib.IMAP4_SSL(cfg.host, cfg.port, timeout=30)
         conn.login(cfg.username, password)
-        typ, _ = conn.select(f'"{cfg.folder}"', readonly=True)
+        typ, _ = conn.select(f'"{cfg.folder}"', readonly=readonly)
     except (imaplib.IMAP4.error, OSError) as e:
         raise classify_imap(e, cfg.host) from e
     if typ != "OK":
@@ -43,7 +43,7 @@ def _search(conn, cfg: MailConfig) -> list[bytes]:
 
 def check_imap(cfg: MailConfig) -> int:
     """Teste la connexion (sans rien télécharger) ; retourne le nombre de mails de la période."""
-    conn = _connect(cfg)
+    conn = connect(cfg)
     try:
         return len(_search(conn, cfg))
     except (imaplib.IMAP4.error, OSError) as e:
@@ -56,12 +56,14 @@ def check_imap(cfg: MailConfig) -> int:
 
 
 def fetch_imap(cfg: MailConfig) -> Iterator[Email]:
-    conn = _connect(cfg)
+    conn = connect(cfg)
     try:
         for uid in _search(conn, cfg)[-cfg.max_emails:]:
             _, msg = conn.uid("FETCH", uid, "(BODY.PEEK[])")
             if msg and isinstance(msg[0], tuple):
-                yield parse_message(msg[0][1], uid.decode())
+                m = parse_message(msg[0][1], uid.decode())
+                m.account, m.folder = cfg.username, cfg.folder
+                yield m
     except (imaplib.IMAP4.error, OSError) as e:
         raise classify_imap(e, cfg.host) from e
     finally:

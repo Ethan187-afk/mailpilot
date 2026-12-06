@@ -28,6 +28,11 @@ class MailConfig:
     max_emails: int = 50
     path: str = ""
     preset: str = ""               # fournisseur choisi dans l'assistant (gmail, icloud, yahoo, other)
+    name: str = ""                 # libellé affiché (vide = l'adresse)
+
+    @property
+    def label(self) -> str:
+        return self.name or self.username or "(sans nom)"
 
 
 @dataclass
@@ -56,6 +61,19 @@ class RemindersConfig:
 
 
 @dataclass
+class OrganizeConfig:
+    """Actions de mailpilot SUR la boîte (déplacer, corbeille). Désactivé par défaut."""
+    enabled: bool = False          # agir automatiquement après chaque analyse
+    promos: str = "trash"          # pubs / spam : "trash" (corbeille, récupérable) | "archive" | "keep"
+    use_folders: bool = True       # ranger les autres mails dans un dossier par catégorie
+    folder_prefix: str = ""        # ex. "mailpilot/" pour regrouper les dossiers créés
+    keep_in_inbox: list[str] = field(default_factory=lambda: ["finance", "administratif"])  # jamais déplacées
+    keep_priority: int = 4         # un mail de priorité >= N ou « à traiter » reste dans la boîte de réception
+    never_touch: list[str] = field(default_factory=list)  # expéditeurs (morceau d'adresse) à ne jamais toucher
+    max_per_run: int = 100         # plafond d'actions par exécution
+
+
+@dataclass
 class AppConfig:
     language: str = "fr"           # langue de l'interface : "fr" ou "en"
     setup_done: bool = False       # assistant de démarrage terminé
@@ -63,12 +81,20 @@ class AppConfig:
 
 @dataclass
 class Config:
-    mail: MailConfig = field(default_factory=MailConfig)
+    accounts: list[MailConfig] = field(default_factory=lambda: [MailConfig()])
     llm: LLMConfig = field(default_factory=LLMConfig)
     agent: AgentConfig = field(default_factory=AgentConfig)
     reminders: RemindersConfig = field(default_factory=RemindersConfig)
     app: AppConfig = field(default_factory=AppConfig)
+    organize: OrganizeConfig = field(default_factory=OrganizeConfig)
     source: Path | None = None     # fichier dont la config provient (None = valeurs par défaut)
+
+    @property
+    def mail(self) -> MailConfig:
+        """Premier compte (compatibilité : l'ancienne config n'en avait qu'un)."""
+        if not self.accounts:
+            self.accounts.append(MailConfig())
+        return self.accounts[0]
 
     @property
     def db_path(self) -> Path:
@@ -91,8 +117,11 @@ def load_config(path: str | os.PathLike | None = None) -> Config:
             with p.open("rb") as f:
                 raw = tomllib.load(f)
             cfg = Config(source=p.resolve())
-            for section in ("mail", "llm", "agent", "reminders", "app"):
+            for section in ("llm", "agent", "reminders", "app", "organize"):
                 _fill(getattr(cfg, section), raw.get(section))
+            tables = raw.get("accounts") or ([raw["mail"]] if "mail" in raw else [])
+            if tables:
+                cfg.accounts = [_fill(MailConfig(), t) for t in tables]
             if "app" not in raw and cfg.mail.username not in ("", "toi@example.com"):
                 cfg.app.setup_done = True  # config d'avant l'assistant : déjà configurée, on ne le relance pas
             return cfg
@@ -117,9 +146,14 @@ def save_config(cfg: Config, path: str | os.PathLike | None = None) -> Path:
     dest = Path(path) if path else (cfg.source or default_config_path())
     dest.parent.mkdir(parents=True, exist_ok=True)
     lines = ["# Généré par mailpilot. Tu peux l'éditer, ou tout régler depuis l'interface (onglet Réglages).", ""]
-    for name in ("mail", "llm", "agent", "reminders", "app"):
+    for name in ("llm", "agent", "reminders", "app", "organize"):
         lines.append(f"[{name}]")
         for k, v in asdict(getattr(cfg, name)).items():
+            lines.append(f"{k} = {_toml_value(v)}")
+        lines.append("")
+    for acct in cfg.accounts:
+        lines.append("[[accounts]]")
+        for k, v in asdict(acct).items():
             lines.append(f"{k} = {_toml_value(v)}")
         lines.append("")
     tmp = dest.with_suffix(dest.suffix + ".tmp")

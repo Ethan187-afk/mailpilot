@@ -23,8 +23,8 @@ const tick = () => new Promise(r => setTimeout(r, 30));
 const visible = e => e.nodeType === 3 ? e.textContent : (e.hidden ? "" : (e.tagName === "OPTION" ? "" : e.children.map(visible).join(" ")));
 const all = (e, f, out = []) => { if (e.nodeType === 1) { if (f(e)) out.push(e); e.children.forEach(c => all(c, f, out)); } return out; };
 
-const ids = {}; for (const id of ["meta", "tabs", "run", "progress", "view", "toast"]) ids[id] = new El(id === "tabs" ? "nav" : "div");
-const tabButtons = ["today", "mails", "deadlines", "settings"].map(t => { const b = new El("button"); b.dataset.tab = t; return b; });
+const ids = {}; for (const id of ["meta", "tabs", "run", "progress", "view", "toast", "accts", "app"]) ids[id] = new El(id === "tabs" ? "nav" : "div");
+const tabButtons = ["today", "mails", "deadlines", "activity", "settings"].map(t => { const b = new El("button"); b.dataset.tab = t; return b; });
 ids.tabs.children = tabButtons;
 const document = {
   querySelector: s => s.includes("meta") ? {content: "tok"} : null,
@@ -37,7 +37,7 @@ const posts = [];
 const fetchStub = async (url, opt) => {
   const path = String(url).split("?")[0];
   if (opt && opt.method === "POST") { posts.push([path, opt.body]);
-    if (path === "/api/config/save" && opt.body.includes('"setup_done"')) fx["/api/status"].setup_done = opt.body.includes('"setup_done":true'); return {ok: true, status: 200, json: async () => ({ok: true, started: true, id: 1, message: "OK", changed: [], schedule_error: "", removed: 0})}; }
+    if (path === "/api/config/save" && opt.body.includes('"setup_done"')) fx["/api/status"].setup_done = opt.body.includes('"setup_done":true'); return {ok: true, status: 200, json: async () => ({ok: true, started: true, id: 1, message: "OK", changed: [], schedule_error: "", removed: 0, plans: [], total: 0, done: 0, failed: 0, skipped: 0, errors: []})}; }
   if (!(path in fx)) return {ok: false, status: 404, json: async () => ({error: "no fixture " + path})};
   return {ok: true, status: 200, json: async () => fx[path]};
 };
@@ -59,7 +59,7 @@ const byText = (txt, tag = "button") => all(ids.view, e => e.tagName === tag.toU
   // --- assistant (setup_done = false)
   ok(text().includes("Bienvenue dans mailpilot"), "assistant : écran de bienvenue");
   ok(ids.tabs.hidden && ids.run.hidden, "assistant : onglets et bouton Analyser masqués");
-  for (const [step, expected] of [["mail", "Ta boîte mail"], ["ai", "Quelle IA"], ["perso", "Adapte-le à toi"], ["sched", "Rappel automatique"], ["finish", "Tout est prêt"]]) {
+  for (const [step, expected] of [["mail", "Tes boîtes mail"], ["ai", "Quelle IA"], ["perso", "Adapte-le à toi"], ["organize", "Ranger ta boîte"], ["sched", "Rappel automatique"], ["finish", "Tout est prêt"]]) {
     await byText("Continuer").click(); await tick();
     ok(text().includes(expected), "assistant : étape " + step);
   }
@@ -69,14 +69,19 @@ const byText = (txt, tag = "button") => all(ids.view, e => e.tagName === tag.toU
   fx["/api/status"].setup_done = false; T.state.wizardStep = 0; T.state.lang = "en"; await T.render(); ok(text().includes("Welcome to mailpilot"), "EN : bienvenue");
   // --- application (setup_done = true)
   fx["/api/status"] = fx.__statusDone; T.state.lang = "fr"; T.state.st = null;
-  for (const [tab, expected] of [["today", "mails à traiter"], ["mails", "mail(s)"], ["deadlines", "Exporter"], ["settings", "Boîte mail"]]) {
+  for (const [tab, expected] of [["today", "à traiter"], ["mails", "mail(s)"], ["deadlines", "Exporter"], ["activity", "Journal"], ["settings", "Boîtes mail"]]) {
     T.state.tab = tab; await T.render(); await tick();
     ok(text().includes(expected), "FR onglet " + tab);
     ok(!/\[object|\bundefined\b|\bnull\b|\bfalse\b|\bNaN\b/.test(text()), "FR onglet " + tab + " : pas de texte parasite");
   }
-  ok(text().includes("Intelligence artificielle") && text().includes("Personnalisation") && text().includes("Quitter mailpilot"), "réglages : toutes les sections");
+  T.state.tab = "activity"; await T.render(); await tick();
+  ok(text().includes("Un mail rangé") && text().includes("Famille"), "activité : le journal s'affiche");
+  await byText("Voir ce que mailpilot rangerait").click(); await tick();
+  ok(posts.some(p => p[0] === "/api/organize/preview") && text().includes("Rien à ranger"), "activité : aperçu du rangement");
+  T.state.tab = "settings"; await T.render(); await tick();
+  ok(text().includes("Intelligence artificielle") && text().includes("Personnalisation") && text().includes("Rangement") && text().includes("Quitter mailpilot"), "réglages : toutes les sections");
   T.state.lang = "en";
-  for (const [tab, expected] of [["today", "emails to handle"], ["mails", "email(s)"], ["deadlines", "Export"], ["settings", "Mailbox"]]) {
+  for (const [tab, expected] of [["today", "to handle"], ["mails", "email(s)"], ["deadlines", "Export"], ["activity", "Journal"], ["settings", "Mailboxes"]]) {
     T.state.tab = tab; await T.render(); await tick();
     ok(text().includes(expected), "EN onglet " + tab);
     ok(!/\[object|\bundefined\b|\bnull\b|\bfalse\b|\bNaN\b/.test(text()), "EN onglet " + tab + " : pas de texte parasite");

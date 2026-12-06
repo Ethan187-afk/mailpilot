@@ -13,7 +13,7 @@ from datetime import date, datetime
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from urllib.parse import parse_qs, urlparse
 
-from . import __version__, ollama, schedule, settings
+from . import __version__, actions, ollama, schedule, settings
 from .config import DEFAULT_CATEGORIES, Config, save_config
 from .demo import demo_emails
 from .errors import friendly_error
@@ -131,6 +131,7 @@ class Api:
             return _json({
                 **settings.export_settings(cfg),
                 "has_mail_password": bool(get_password(cfg.mail)),
+                "accounts_has_password": [bool(get_password(a)) for a in cfg.accounts],
                 "has_api_key": {p: has_secret(llm_secret_name(p)) for p in ("anthropic", "openai")},
                 "schedule": {"supported": schedule.supported(), "installed": schedule.is_installed()},
                 "presets": MAIL_PROVIDERS, "default_models": DEFAULT_MODELS,
@@ -148,6 +149,9 @@ class Api:
                 return _json({
                     "version": __version__, "provider": cfg.llm.provider, "model": cfg.llm.model,
                     "mail_type": cfg.mail.type, "gmail": "gmail" in cfg.mail.host.lower(),
+                    "accounts": [{"username": a.username, "label": a.label, "gmail": "gmail" in a.host.lower()}
+                                 for a in cfg.accounts if a.username],
+                    "organize_enabled": cfg.organize.enabled,
                     "categories": cfg.agent.categories, "last_run": s.get_meta("last_run"),
                     "last_counts": s.get_meta("last_counts"), "job": self.job.snapshot(),
                     "today": date.today().isoformat(), "language": cfg.app.language,
@@ -162,7 +166,10 @@ class Api:
                     min_priority=_int(q.get("min_priority"), 1, 1, 5),
                     todo_only=q.get("todo") == "1", days=_int(q.get("days"), 0, 0, 3650),
                     sort="priority" if q.get("sort") == "priority" else "date",
+                    account=q.get("account", "")[:254],
                 )})
+            if path == "/api/actions":
+                return _json({"actions": s.list_actions()})
             if path == "/api/deadlines":
                 return _json({"deadlines": s.list_deadlines(include_done=q.get("done") == "1")})
             if path == "/api/ics":
@@ -177,7 +184,7 @@ class Api:
         cfg = self.cfg
         if path == "/api/run":
             demo = bool(d.get("demo"))
-            if not demo and cfg.mail.type == "imap" and not cfg.mail.username:
+            if not demo and not any(a.username or a.type == "folder" for a in cfg.accounts):
                 return err("no_username")
             return _json({"started": self.job.start(cfg, self.db_path, bool(d.get("force")), lang, demo)})
         if path == "/api/quit":
@@ -191,9 +198,10 @@ class Api:
             if not isinstance(value, str) or len(value) > 512:
                 return err("bad_setting", detail="value")
             if d.get("kind") == "mail":
-                if not cfg.mail.username:
+                acct = self._account(d.get("account"))
+                if acct is None or not acct.username:
                     return err("no_username")
-                name = cfg.mail.username
+                name = acct.username
             elif d.get("kind") == "llm":
                 name = llm_secret_name(cfg.llm.provider)
             else:
@@ -201,13 +209,14 @@ class Api:
             set_secret(name, value.strip()) if value.strip() else delete_secret(name)
             return _json({"ok": True})
         if path == "/api/test/mail":
-            if not cfg.mail.username:
+            acct = self._account(d.get("account"))
+            if acct is None or not acct.username:
                 return err("no_username")
             try:
-                n = check_imap(cfg.mail)
+                n = check_imap(acct)
             except Exception as e:  # noqa: BLE001
                 return _json({"ok": False, "message": friendly_error(e, lang, cfg)})
-            return _json({"ok": True, "message": msg(lang, "mail_ok", n=n, days=cfg.mail.since_days)})
+            return _json({"ok": True, "message": msg(lang, "mail_ok", n=n, days=acct.since_days)})
         if path == "/api/test/llm":
             try:
                 make_llm(cfg.llm).complete('Reply with the JSON {"ok": true}', "ping")
@@ -229,18 +238,60 @@ class Api:
                 s.close()
         s = Store(self.db_path)
         try:
+            if path.startswith("/api/organize/") or path == "/api/actions/undo":
+                return self._organize(s, path, d, lang, err)
             return self._post_data(s, path, d, err)
         finally:
             s.close()
 
+    def _account(self, username):
+        """Compte désigné par son adresse (le premier si non précisé)."""
+        if not username:
+            return self.cfg.mail
+        return next((a for a in self.cfg.accounts if a.username == username), None)
+
+    def _organize(self, s: Store, path: str, d: dict, lang: str, err) -> Resp:
+        cfg = self.cfg
+        imap = [a for a in cfg.accounts if a.type == "imap" and a.username]
+        if path == "/api/organize/preview":
+            plans = []
+            for a in imap:
+                plans += [{"account": a.username, **vars(p)} for p in actions.preview(s, a.username, cfg.organize)]
+            return _json({"plans": plans[:300], "total": len(plans)})
+        if path == "/api/organize/apply":
+            done = failed = skipped = 0
+            errors = []
+            for a in imap:
+                try:
+                    r = actions.organize_account(a, cfg.organize, s)
+                    done, failed, skipped = done + r["done"], failed + r["failed"], skipped + r["skipped"]
+                except Exception as e:  # noqa: BLE001
+                    errors.append(f"{a.label} : {friendly_error(e, lang, cfg)}")
+            return _json({"done": done, "failed": failed, "skipped": skipped, "errors": errors})
+        if path == "/api/actions/undo":
+            act = s.get_action(_int(d.get("id"), 0, 0, 10**9))
+            acct = self._account(act["account"]) if act else None
+            if act is None or acct is None:
+                return err("not_found", 404)
+            try:
+                ok = actions.undo(acct, act, s)
+            except Exception as e:  # noqa: BLE001
+                return _json({"ok": False, "message": friendly_error(e, lang, cfg)})
+            return _json({"ok": ok, "message": "" if ok else msg(lang, "undo_failed")})
+        return err("not_found", 404)
+
     def _save_config(self, d: dict, lang: str, err) -> Resp:
         cfg = self.cfg
         before = (cfg.reminders.daily_enabled, cfg.reminders.daily_time)
+        users_before = {a.username for a in cfg.accounts}
         try:
             changed = settings.apply_settings(cfg, d)
         except ValueError as e:
             return err("bad_setting", detail=str(e))
         dest = save_config(cfg)
+        for gone in users_before - {a.username for a in cfg.accounts}:
+            if gone:
+                delete_secret(gone)  # compte retiré : son mot de passe disparaît du coffre
         sched_error = ""
         if (cfg.reminders.daily_enabled, cfg.reminders.daily_time) != before or "reminders.daily_enabled" in changed:
             try:
