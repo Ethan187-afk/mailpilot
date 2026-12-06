@@ -1,0 +1,69 @@
+# Publier une version : `git tag v0.2.0 && git push --tags`
+# GitHub construit l'application Mac (.dmg) et Windows (.zip) et les attache à la release.
+name: release
+on:
+  push:
+    tags: ["v*"]
+
+permissions:
+  contents: write
+
+jobs:
+  build:
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - os: macos-latest
+            name: macos
+          - os: windows-latest
+            name: windows
+    runs-on: ${{ matrix.os }}
+    env:
+      PYTHONUTF8: "1"
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 20
+      - run: python -m pip install -e . pyinstaller
+      - run: python -m unittest discover -s tests
+
+      - name: Build (macOS)
+        if: matrix.name == 'macos'
+        run: |
+          pyinstaller --noconfirm --windowed --name mailpilot --paths src packaging/launcher.py
+          codesign --force --deep -s - dist/mailpilot.app
+          mkdir dmg && cp -R dist/mailpilot.app dmg/ && ln -s /Applications dmg/Applications
+          hdiutil create -volname mailpilot -srcfolder dmg -ov -format UDZO mailpilot-macos.dmg
+
+      - name: Build (Windows)
+        if: matrix.name == 'windows'
+        shell: pwsh
+        run: |
+          pyinstaller --noconfirm --windowed --name mailpilot --paths src packaging/launcher.py
+          Compress-Archive -Path dist/mailpilot -DestinationPath mailpilot-windows.zip
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: mailpilot-${{ matrix.name }}
+          path: |
+            mailpilot-macos.dmg
+            mailpilot-windows.zip
+          if-no-files-found: error
+
+  release:
+    needs: build
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/download-artifact@v4
+        with:
+          path: artifacts
+          merge-multiple: true
+      - uses: softprops/action-gh-release@v2
+        with:
+          files: artifacts/*
+          generate_release_notes: true

@@ -1,0 +1,46 @@
+# Tu n'as normalement PAS besoin de ce fichier : tout se règle dans l'interface (onglet Réglages).
+# You normally don't need this file: everything is set in the interface (Settings tab).
+# Copie en / copy to `mailpilot.toml` (or run `mailpilot init`).
+
+[mail]
+type = "imap"                  # "imap" ou "folder" (dossier de .eml, pour tester)
+host = "imap.gmail.com"        # Gmail, iCloud (imap.mail.me.com), Yahoo (imap.mail.yahoo.com)...
+port = 993
+username = "toi@example.com"
+# Le mot de passe d'application n'est JAMAIS ici : il est dans le coffre du système
+# (saisi dans l'interface, ou `mailpilot set-password`), ou dans la variable ci-dessous.
+password_env = "MAILPILOT_PASSWORD"
+folder = "INBOX"
+since_days = 7                 # ne regarde que les mails des N derniers jours
+max_emails = 50                # plafond par analyse
+# path = "examples/emails"     # uniquement pour type = "folder"
+
+[llm]
+# "ollama"    -> 100 % local, rien ne quitte ta machine (recommandé)
+# "anthropic" -> API Claude (clé dans le coffre du système, ou variable api_key_env)
+# "openai"    -> toute API compatible OpenAI (OpenAI, LM Studio, llama.cpp, vLLM...)
+provider = "ollama"
+model = "llama3.1:8b"
+# base_url = "http://localhost:11434"
+# api_key_env = "ANTHROPIC_API_KEY"
+timeout = 120
+
+[agent]
+language = "français"          # langue des résumés ("English", "español"...)
+categories = ["travail", "personnel", "finance", "administratif", "commande", "newsletter", "notification", "spam", "autre"]
+body_max_chars = 4000          # tronque les mails très longs avant l'analyse
+# Instructions libres : c'est ici que tu personnalises le tri.
+instructions = """
+Les mails de mon employeur et de mes clients sont toujours prioritaires.
+Les newsletters et promotions sont de priorité 1.
+"""
+
+[reminders]
+default_warn_days = 3
+# db_path = ""                 # vide = dossier de données du système
+daily_enabled = false          # analyse + notification automatiques chaque jour
+daily_time = "08:00"
+
+[app]
+language = "fr"                # langue de l'interface : "fr" ou "en"
+setup_done = false

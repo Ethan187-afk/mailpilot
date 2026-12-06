@@ -1,0 +1,21 @@
+__pycache__/
+*.egg-info/
+.venv/
+build/
+dist/
+# Données et secrets personnels : ne jamais committer
+mailpilot.toml
+*.db
+*.ics
+.env
+
+# build / OS
+dist/
+build/
+/mailpilot.spec
+*.dmg
+*.exe
+.DS_Store
+node_modules/
+.claude/
+.venv/
