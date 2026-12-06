@@ -5,6 +5,8 @@ Privé par défaut (l'IA tourne sur ton ordinateur), en lecture seule, et sans t
 
 🇬🇧 [Read in English](README.md)
 
+📖 **Nouveau ? Lis le [guide pas à pas](GUIDE.fr.md).**
+
 <!-- Ajoute des captures ici : docs/today.png, docs/setup.png -->
 
 ## Ce qu'il fait
@@ -20,7 +22,7 @@ Privé par défaut (l'IA tourne sur ton ordinateur), en lecture seule, et sans t
 
 | | |
 |---|---|
-| 🍎 **Mac** (Apple silicon) | Télécharge `mailpilot-macos.dmg` depuis la [dernière version](../../releases/latest), glisse **mailpilot** dans *Applications*. **Premier lancement :** clic droit sur l'app → **Ouvrir** → **Ouvrir** (l'app n'est pas signée avec un certificat Apple payant, macOS le demande une fois). |
+| 🍎 **Mac** (Apple silicon) | Télécharge `mailpilot-macos.dmg` depuis la [dernière version](https://github.com/Ethan187-afk/mailpilot/releases/latest), glisse **mailpilot** dans *Applications*. **Premier lancement :** clic droit sur l'app → **Ouvrir** → **Ouvrir** (l'app n'est pas signée avec un certificat Apple payant, macOS le demande une fois). |
 | 🪟 **Windows** | Télécharge `mailpilot-windows.zip`, clic droit → *Extraire tout*, ouvre le dossier et double-clique **mailpilot.exe**. Si Windows affiche un écran bleu : **Informations complémentaires → Exécuter quand même** (l'app n'est pas signée avec un certificat payant). |
 
 Ton navigateur s'ouvre sur un **assistant de démarrage** (environ 3 minutes) :

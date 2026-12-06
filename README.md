@@ -5,6 +5,8 @@ Private by default (the AI runs on your computer), read-only, and no terminal ne
 
 🇫🇷 [Lire en français](README.fr.md)
 
+📖 **New to this? Read the [step-by-step user guide](GUIDE.md).**
+
 <!-- Add screenshots here: docs/today.png, docs/setup.png -->
 
 ## What it does
@@ -20,7 +22,7 @@ Private by default (the AI runs on your computer), read-only, and no terminal ne
 
 | | |
 |---|---|
-| 🍎 **Mac** (Apple silicon) | Download `mailpilot-macos.dmg` from the [latest release](../../releases/latest), drag **mailpilot** to *Applications*. **First launch:** right-click the app → **Open** → **Open** (the app isn't signed with a paid Apple certificate, so macOS asks once). |
+| 🍎 **Mac** (Apple silicon) | Download `mailpilot-macos.dmg` from the [latest release](https://github.com/Ethan187-afk/mailpilot/releases/latest), drag **mailpilot** to *Applications*. **First launch:** right-click the app → **Open** → **Open** (the app isn't signed with a paid Apple certificate, so macOS asks once). |
 | 🪟 **Windows** | Download `mailpilot-windows.zip`, right-click → *Extract all*, open the folder and double-click **mailpilot.exe**. If Windows shows a blue warning: **More info → Run anyway** (the app isn't signed with a paid certificate). |
 
 Your browser opens on a **setup assistant** (about 3 minutes):
